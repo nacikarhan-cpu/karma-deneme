@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinir Sistemi Karma Soru Sınavı - Naci Karhan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .btn-hover {
+            transition: all 0.3s ease;
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .correct-anim {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534 !important;
+        }
+
+        .wrong-anim {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        .footer-sig {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+            margin-top: 2rem;
+            font-weight: 600;
+        }
+
+        .sortable-item {
+            cursor: move;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center justify-center">
+
+    <div id="app" class="w-full max-w-3xl glass-card p-6 md:p-10 relative overflow-hidden">
+        
+        <!-- Giriş Ekranı -->
+        <div id="intro-screen" class="text-center space-y-6">
+            <h1 class="text-3xl font-bold text-indigo-800">🧠 Sinir Sistemi Karma Soru Sınavı</h1>
+            <div class="bg-indigo-50 p-4 rounded-xl text-indigo-900 text-sm">
+                <b>2024 MEB Güncel Müfredatına Uygundur</b>
+            </div>
+            <p class="text-gray-600 leading-relaxed">
+                Hoş geldin şampiyon! 25 soruluk bu maratonda tüm soru tipleri senin için <b>tamamen karıştırıldı.</b> Her denemede farklı bir sıralama ile karşılaşacaksın.
+                <br><br>
+                <b>Sınav Özellikleri:</b>
+                <ul class="text-left inline-block space-y-2 text-sm text-gray-700">
+                    <li>✅ 25 Karma Soru (Karışık Sıralama)</li>
+                    <li>✅ Eşleştirme Hatalarını Detaylı Görme</li>
+                    <li>✅ <b>Yeni:</b> Sıralama Hatalarında Doğru Dizilimi Görme</li>
+                </ul>
+            </p>
+            <div class="pt-6">
+                <button onclick="startQuiz()" class="bg-indigo-600 text-white px-8 py-3 rounded-full font-semibold btn-hover w-full md:w-auto">Sınava Başla</button>
+            </div>
+            <p class="footer-sig">Tasarım: Naci Karhan</p>
+        </div>
+
+        <!-- Sınav Ekranı -->
+        <div id="quiz-screen" class="hidden space-y-6">
+            <div class="flex justify-between items-center border-b pb-4">
+                <span id="progress-text" class="text-indigo-600 font-bold">Soru: 1/25</span>
+                <button onclick="quitQuiz()" class="text-red-500 hover:text-red-700 text-sm font-medium">Sınavı Bırak</button>
+            </div>
+
+            <div id="question-container" class="space-y-6">
+                <!-- Soru buraya gelecek -->
+            </div>
+
+            <div id="feedback-area" class="hidden p-4 rounded-lg text-center font-bold"></div>
+            
+            <div id="explanation-area" class="hidden p-4 bg-blue-50 text-blue-800 rounded-lg text-sm italic"></div>
+
+            <div class="flex justify-center pt-4">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-indigo-600 text-white px-8 py-3 rounded-full font-semibold btn-hover">Sıradaki Soru</button>
+                <button id="check-btn" onclick="checkAnswer()" class="bg-green-600 text-white px-8 py-3 rounded-full font-semibold btn-hover">Cevabı Kontrol Et</button>
+            </div>
+            
+            <p class="footer-sig">Tasarım: Naci Karhan</p>
+        </div>
+
+        <!-- Sonuç Ekranı -->
+        <div id="result-screen" class="hidden text-center space-y-8">
+            <h2 class="text-4xl font-bold text-indigo-800">Sınav Tamamlandı!</h2>
+            
+            <div id="badge-container" class="text-6xl mb-4"></div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-50 p-4 rounded-xl">
+                    <p class="text-gray-500 text-sm">Toplam Soru</p>
+                    <p id="total-q" class="text-2xl font-bold">25</p>
+                </div>
+                <div class="bg-green-50 p-4 rounded-xl">
+                    <p class="text-green-600 text-sm">Doğru Sayısı</p>
+                    <p id="correct-q" class="text-2xl font-bold text-green-600">0</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-xl">
+                    <p class="text-red-600 text-sm">Yanlış Sayısı</p>
+                    <p id="wrong-q" class="text-2xl font-bold text-red-600">0</p>
+                </div>
+                <div class="bg-indigo-50 p-4 rounded-xl">
+                    <p class="text-indigo-600 text-sm">Başarı Yüzdesi</p>
+                    <p id="percent-q" class="text-2xl font-bold text-indigo-600">%0</p>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="resetQuiz()" class="bg-indigo-600 text-white px-8 py-3 rounded-full font-semibold btn-hover">Tekrar Dene</button>
+                <button onclick="location.reload()" class="bg-gray-200 text-gray-800 px-8 py-3 rounded-full font-semibold btn-hover">Ana Sayfa</button>
+            </div>
+
+            <p class="text-xs text-gray-400 mt-4 italic">Sonucunu ekran görüntüsü alarak arkadaşlarınla paylaşabilirsin! ✨</p>
+            <p class="footer-sig">Tasarım: Naci Karhan</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Soru Veritabanı
+        const originalQuestions = [
+            // ÇOKTAN SEÇMELİ (5 Adet)
+            {
+                type: 'multiple-choice',
+                question: 'İnsanda merkezi sinir sisteminde impuls iletimi sırasında meydana gelen değişimlerle ilgili aşağıdakilerden hangisi yanlıştır?',
+                options: ['Isı açığa çıkar', 'Oksijen tüketimi artır', 'Glikoz miktarı azalır', 'ATP tüketilir', 'İmpuls hızı nörondan nörona artarak ilerler'],
+                correct: 4,
+                explanation: 'İmpuls hızı aynı nöronda sabittir. Nöronlar arası geçişte (sinaps) kimyasal iletim nedeniyle hız azalır.'
+            },
+            {
+                type: 'multiple-choice',
+                question: 'Beyincik (Cerebellum) zedelenen bir bireyde aşağıdaki durumlardan hangisinin görülmesi beklenir?',
+                options: ['Hafıza kaybı', 'Kas koordinasyonunun bozulması', 'Solunumun durması', 'Vücut sıcaklığının dengelenememesi', 'İşitme kaybı'],
+                correct: 1,
+                explanation: 'Beyincik denge ve istemli hareketlerin koordinasyonundan sorumludur.'
+            },
+            {
+                type: 'multiple-choice',
+                question: 'Eşik değerinin üzerindeki bir uyarıya verilen tepkinin şiddetini hangisi etkilemez?',
+                options: ['Uyarı süresi', 'Uyarı şiddeti', 'Nöron sayısı', 'Akson çapı', 'Uyarı frekansı'],
+                correct: 3,
+                explanation: 'Akson çapı sadece impuls hızını etkiler. Tepki şiddeti ise toplam impuls sayısına bağlıdır.'
+            },
+            {
+                type: 'multiple-choice',
+                question: 'Omurilikte duyu nöronlarının giriş yaptığı kök hangisidir?',
+                options: ['Ön kök', 'Arka kök', 'Yan kök', 'Ventral kök', 'Efektör kök'],
+                correct: 1,
+                explanation: 'Duyu nöronları arka (dorsal) kökten girer, motor nöronlar ön (ventral) kökten çıkar.'
+            },
+            {
+                type: 'multiple-choice',
+                question: 'Nöronlarda Miyelin kılıfın temel işlevi nedir?',
+                options: ['Nöronu beslemek', 'Atık maddeleri uzaklaştırmak', 'İmpuls iletimini hızlandırmak', 'Hücre bölünmesini sağlamak', 'Nöronları birbirine bağlamak'],
+                correct: 2,
+                explanation: 'Miyelin kılıf izolasyon yaparak atlamalı iletimi sağlar, bu da hızı artırır.'
+            },
+
+            // ÇOKLU SEÇİM
+            {
+                type: 'multiple-selection',
+                question: 'Aşağıdakilerden hangileri "Otonom Sinir Sistemi" görevleri arasındadır?',
+                options: [
+                    { text: 'Mide hareketlerini kontrol etmek', isCorrect: true },
+                    { text: 'İskelet kaslarını hareket ettirmek', isCorrect: false },
+                    { text: 'Kalp atış hızını ayarlamak', isCorrect: true },
+                    { text: 'Tükürük salgısını kontrol etmek', isCorrect: true },
+                    { text: 'Yazı yazmak', isCorrect: false }
+                ],
+                explanation: 'Otonom sistem istemsiz çalışan iç organları, somatik sistem ise istemli kasları kontrol eder.'
+            },
+            {
+                type: 'multiple-selection',
+                question: 'Bir nöronda impuls iletim hızını artıran faktörler nelerdir?',
+                options: [
+                    { text: 'Miyelin kılıf varlığı', isCorrect: true },
+                    { text: 'Akson çapının geniş olması', isCorrect: true },
+                    { text: 'Sıcaklığın aşırı artması', isCorrect: false },
+                    { text: 'Ranvier boğum sayısının artması', isCorrect: false },
+                    { text: 'Sinaps sayısının artması', isCorrect: false }
+                ],
+                explanation: 'Miyelin ve çap artışı hızı artırır. Sinaps ve boğum sayısı arttıkça süre uzar.'
+            },
+            {
+                type: 'multiple-selection',
+                question: 'Aşağıdakilerden hangileri ön beyin bölümleridir?',
+                options: [
+                    { text: 'Talamus', isCorrect: true },
+                    { text: 'Pons', isCorrect: false },
+                    { text: 'Hipotalamus', isCorrect: true },
+                    { text: 'Omurilik soğanı', isCorrect: false },
+                    { text: 'Uç beyin', isCorrect: true }
+                ],
+                explanation: 'Talamus, hipotalamus ve uç beyin ön beyni oluşturur.'
+            },
+            {
+                type: 'multiple-selection',
+                question: 'Sinir sistemi rahatsızlıklarını işaretleyiniz.',
+                options: [
+                    { text: 'Alzheimer', isCorrect: true },
+                    { text: 'MS (Multipl Skleroz)', isCorrect: true },
+                    { text: 'Gastrit', isCorrect: false },
+                    { text: 'Parkinson', isCorrect: true },
+                    { text: 'Epilepsi', isCorrect: true }
+                ],
+                explanation: 'Gastrit sindirim sistemi hastalığıdır.'
+            },
+            {
+                type: 'multiple-selection',
+                question: 'Nöron hücre gövdesinde hangileri bulunur?',
+                options: [
+                    { text: 'Nissl tanecikleri', isCorrect: true },
+                    { text: 'Miyelin kılıf', isCorrect: false },
+                    { text: 'Çekirdek', isCorrect: true },
+                    { text: 'Mitokondri', isCorrect: true },
+                    { text: 'Sinaptik yumru', isCorrect: false }
+                ],
+                explanation: 'Miyelin ve sinaptik yumru akson eklentileridir.'
+            },
+
+            // DOĞRU-YANLIŞ
+            {
+                type: 'true-false',
+                question: 'Nöronlar bölünme yeteneklerini kaybettikleri için kendilerini yenileyemezler.',
+                correct: true,
+                explanation: 'Olgun sinir hücreleri sentrozom içermediği için bölünemezler.'
+            },
+            {
+                type: 'true-false',
+                question: 'Diz kapağı refleksi, beyin tarafından kontrol edilen bir reflekstir.',
+                correct: false,
+                explanation: 'Diz kapağı refleksi omurilik tarafından yönetilen basit bir reflekstir.'
+            },
+            {
+                type: 'true-false',
+                question: 'İmpuls iletimi sırasında nöronun elektriksel yükü değişir.',
+                correct: true,
+                explanation: 'Depolarizasyon ve repolarizasyon sırasında iyon akışıyla yük değişimi gerçekleşir.'
+            },
+            {
+                type: 'true-false',
+                question: 'Talamus, koku duyusu dışındaki tüm duyuların toplandığı yerdir.',
+                correct: true,
+                explanation: 'Koku duyusu talamusa uğramadan doğrudan kortekse gider.'
+            },
+            {
+                type: 'true-false',
+                question: 'Sempatik sinirler genellikle organların çalışmasını yavaşlatır.',
+                correct: false,
+                explanation: 'Sempatik sinirler vücudu aksiyona hazırlar ve hızlandırır (sindirim hariç).'
+            },
+
+            // EŞLEŞTİRME
+            {
+                type: 'matching',
+                question: 'Yapıları ve görevlerini eşleştiriniz.',
+                pairs: [
+                    { item: 'Hipotalamus', match: 'Vücut Isısı' },
+                    { item: 'Omurilik Soğanı', match: 'Hayati Refleksler' },
+                    { item: 'Uç Beyin', match: 'Zeka ve Hafıza' },
+                    { item: 'Orta Beyin', match: 'Görme/İşitme Refleksi' },
+                    { item: 'Pons', match: 'Hızlanan Solunum' }
+                ]
+            },
+            {
+                type: 'matching',
+                question: 'Nöron tiplerini işlevleri ile eşleştiriniz.',
+                pairs: [
+                    { item: 'Duyu Nöronu', match: 'Uyarı Taşıyıcı' },
+                    { item: 'Ara Nöron', match: 'Değerlendirici' },
+                    { item: 'Motor Nöron', match: 'Cevap Taşıyıcı' },
+                    { item: 'Schwann Hücresi', match: 'Çevresel Miyelin' },
+                    { item: 'Oligodendrosit', match: 'Merkezi Miyelin' }
+                ]
+            },
+            {
+                type: 'matching',
+                question: 'Sinaps kavramlarını eşleştiriniz.',
+                pairs: [
+                    { item: 'Nörotransmitter', match: 'Kimyasal Elçi' },
+                    { item: 'Sinaptik Boşluk', match: 'Hücreler Arası Alan' },
+                    { item: 'Ekzositoz', match: 'Salgılama Yolu' },
+                    { item: 'Reseptör', match: 'Almaç' },
+                    { item: 'Kalsiyum', match: 'Tetikleyici İyon' }
+                ]
+            },
+            {
+                type: 'matching',
+                question: 'Omurilik yapısını eşleştiriniz.',
+                pairs: [
+                    { item: 'Dorsal Kök', match: 'Duyu Girişi' },
+                    { item: 'Ventral Kök', match: 'Motor Çıkışı' },
+                    { item: 'Boz Madde', match: 'İç Bölge' },
+                    { item: 'Ak Madde', match: 'Dış Bölge' },
+                    { item: 'Menenjes', match: 'Zar Sistemi' }
+                ]
+            },
+            {
+                type: 'matching',
+                question: 'Glia hücrelerini eşleştiriniz.',
+                pairs: [
+                    { item: 'Astrosit', match: 'Bariyer Oluşturma' },
+                    { item: 'Mikroglia', match: 'Fagositoz/Bağışıklık' },
+                    { item: 'Ependim', match: 'Sıvı (BOS) Üretimi' },
+                    { item: 'Glia', match: 'Yardımcı Hücreler' },
+                    { item: 'Miyelin', match: 'Yalıtım Tabakası' }
+                ]
+            },
+
+            // SIRALAMA
+            {
+                type: 'ordering',
+                question: 'Refleks yayında impulsun izlediği yolu sıralayınız.',
+                items: ['Reseptör', 'Duyu Nöronu', 'Ara Nöron', 'Motor Nöron', 'Efektör Organ']
+            },
+            {
+                type: 'ordering',
+                question: 'Aksiyon potansiyeli evrelerini sıralayınız.',
+                items: ['Polarizasyon', 'Depolarizasyon', 'Repolarizasyon', 'Hiperpolarizasyon']
+            },
+            {
+                type: 'ordering',
+                question: 'Sinaps iletim basamaklarını sıralayınız.',
+                items: ['İmpulsun akson ucuna gelmesi', 'Ca++ iyonlarının girişi', 'Nörotransmitter salınımı', 'Reseptöre bağlanma']
+            },
+            {
+                type: 'ordering',
+                question: 'Bir uyarının tepkiye dönüşme yolunu sıralayınız.',
+                items: ['Uyarı', 'Reseptör', 'Merkezi Sinir Sistemi', 'Efektör', 'Tepki']
+            },
+            {
+                type: 'ordering',
+                question: 'Beyin zarlarını (Menenjes) dıştan içe doğru sıralayınız.',
+                items: ['Sert Zar', 'Örümceksi Zar', 'İnce Zar']
+            }
+        ];
+
+        let questions = [];
+        let currentQuestion = 0;
+        let score = 0;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz() {
+            questions = JSON.parse(JSON.stringify(originalQuestions));
+            shuffle(questions);
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function quitQuiz() {
+            if(confirm('Sınavı bırakmak istediğine emin misin?')) {
+                location.reload();
+            }
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            const container = document.getElementById('question-container');
+            const progress = document.getElementById('progress-text');
+            const feedback = document.getElementById('feedback-area');
+            const expl = document.getElementById('explanation-area');
+            
+            progress.innerText = `Soru: ${currentQuestion + 1}/${questions.length}`;
+            feedback.classList.add('hidden');
+            expl.classList.add('hidden');
+            document.getElementById('check-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            container.innerHTML = `<h2 class="text-xl font-semibold text-gray-800">${q.question}</h2>`;
+
+            if (q.type === 'multiple-choice') {
+                const html = q.options.map((opt, i) => `
+                    <label class="block p-4 border-2 border-gray-100 rounded-xl cursor-pointer hover:bg-indigo-50 transition-colors">
+                        <input type="radio" name="choice" value="${i}" class="mr-3 scale-125 accent-indigo-600">
+                        <span>${opt}</span>
+                    </label>
+                `).join('');
+                container.innerHTML += `<div class="space-y-3 mt-4">${html}</div>`;
+            } 
+            else if (q.type === 'multiple-selection') {
+                const html = q.options.map((opt, i) => `
+                    <label class="block p-4 border-2 border-gray-100 rounded-xl cursor-pointer hover:bg-indigo-50 transition-colors">
+                        <input type="checkbox" name="multichoice" value="${i}" class="mr-3 scale-125 accent-indigo-600">
+                        <span>${opt.text}</span>
+                    </label>
+                `).join('');
+                container.innerHTML += `<div class="space-y-3 mt-4">${html}</div>`;
+            }
+            else if (q.type === 'true-false') {
+                container.innerHTML += `
+                    <div class="flex gap-4 mt-6">
+                        <button onclick="selectTF(true)" class="tf-btn flex-1 p-6 border-2 border-gray-100 rounded-xl font-bold hover:bg-green-50" data-val="true">DOĞRU</button>
+                        <button onclick="selectTF(false)" class="tf-btn flex-1 p-6 border-2 border-gray-100 rounded-xl font-bold hover:bg-red-50" data-val="false">YANLIŞ</button>
+                    </div>
+                `;
+                window.selectedTF = null;
+            }
+            else if (q.type === 'matching') {
+                const matches = [...q.pairs.map(p => p.match)].sort(() => Math.random() - 0.5);
+                let html = '<div class="space-y-4 mt-6">';
+                q.pairs.forEach((p, idx) => {
+                    html += `
+                        <div class="matching-row flex flex-col gap-1">
+                            <div class="flex items-center gap-4">
+                                <div class="flex-1 bg-gray-100 p-3 rounded-lg text-sm font-medium">${p.item}</div>
+                                <select class="matching-select flex-1 p-3 border-2 rounded-lg text-sm bg-white" data-idx="${idx}">
+                                    <option value="">Seçiniz...</option>
+                                    ${matches.map(m => `<option value="${m}">${m}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="match-feedback hidden text-xs font-bold pl-2"></div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                container.innerHTML += html;
+            }
+            else if (q.type === 'ordering') {
+                const shuffled = [...q.items].sort(() => Math.random() - 0.5);
+                let html = '<div id="sortable-list" class="space-y-2 mt-6 border-2 border-transparent rounded-xl p-2">';
+                shuffled.forEach(item => {
+                    html += `
+                        <div class="sortable-item bg-white border-2 border-gray-200 p-3 rounded-lg flex items-center justify-between shadow-sm">
+                            <span class="item-text font-medium text-gray-700">${item}</span>
+                            <div class="flex gap-1">
+                                <button onclick="moveItem(this, -1)" class="p-2 hover:bg-gray-100 rounded text-indigo-600">▲</button>
+                                <button onclick="moveItem(this, 1)" class="p-2 hover:bg-gray-100 rounded text-indigo-600">▼</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div><div id="ordering-correct-feedback" class="hidden mt-4 p-3 bg-indigo-50 text-indigo-800 rounded-lg text-sm"></div>';
+                container.innerHTML += html;
+            }
+        }
+
+        function selectTF(val) {
+            window.selectedTF = val;
+            document.querySelectorAll('.tf-btn').forEach(b => {
+                b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                if(b.getAttribute('data-val') == String(val)) b.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+            });
+        }
+
+        function moveItem(btn, dir) {
+            const item = btn.closest('.sortable-item');
+            const list = document.getElementById('sortable-list');
+            if (dir === -1 && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
+            else if (dir === 1 && item.nextElementSibling) list.insertBefore(item.nextElementSibling, item);
+        }
+
+        function checkAnswer() {
+            const q = questions[currentQuestion];
+            let isCorrect = false;
+
+            if (q.type === 'multiple-choice') {
+                const selected = document.querySelector('input[name="choice"]:checked');
+                if (!selected) return alert('Bir seçenek seçmelisin!');
+                isCorrect = parseInt(selected.value) === q.correct;
+                document.querySelectorAll('input[name="choice"]').forEach((el, i) => {
+                    if(i === q.correct) el.parentElement.classList.add('correct-anim');
+                    else if(el.checked) el.parentElement.classList.add('wrong-anim');
+                });
+            } 
+            else if (q.type === 'multiple-selection') {
+                const selected = Array.from(document.querySelectorAll('input[name="multichoice"]:checked')).map(el => parseInt(el.value));
+                if (selected.length === 0) return alert('En az bir seçenek seçmelisin!');
+                const correctIndices = q.options.map((o, i) => o.isCorrect ? i : null).filter(v => v !== null);
+                isCorrect = JSON.stringify(selected.sort()) === JSON.stringify(correctIndices.sort());
+                document.querySelectorAll('input[name="multichoice"]').forEach((el, i) => {
+                    if(q.options[i].isCorrect) el.parentElement.classList.add('correct-anim');
+                    else if(el.checked) el.parentElement.classList.add('wrong-anim');
+                });
+            }
+            else if (q.type === 'true-false') {
+                if (window.selectedTF === null) return alert('Bir karar vermelisin!');
+                isCorrect = window.selectedTF === q.correct;
+                document.querySelectorAll('.tf-btn').forEach(b => {
+                    if(b.getAttribute('data-val') == String(q.correct)) b.classList.add('correct-anim');
+                    else if(b.getAttribute('data-val') == String(window.selectedTF)) b.classList.add('wrong-anim');
+                });
+            }
+            else if (q.type === 'matching') {
+                const selects = document.querySelectorAll('.matching-select');
+                let allChosen = true;
+                let cCount = 0;
+                selects.forEach((s, i) => {
+                    if(!s.value) allChosen = false;
+                    const feedbackDiv = s.closest('.matching-row').querySelector('.match-feedback');
+                    if(s.value === q.pairs[i].match) {
+                        s.classList.add('correct-anim');
+                        cCount++;
+                    } else {
+                        s.classList.add('wrong-anim');
+                        feedbackDiv.innerText = `❌ Doğrusu: ${q.pairs[i].match}`;
+                        feedbackDiv.classList.remove('hidden');
+                        feedbackDiv.classList.add('text-red-600');
+                    }
+                });
+                if(!allChosen) return alert('Tüm eşleştirmeleri yapmalısın!');
+                isCorrect = cCount === q.pairs.length;
+            }
+            else if (q.type === 'ordering') {
+                const currentOrder = Array.from(document.querySelectorAll('.item-text')).map(s => s.innerText);
+                isCorrect = JSON.stringify(currentOrder) === JSON.stringify(q.items);
+                const list = document.getElementById('sortable-list');
+                const orderFeedback = document.getElementById('ordering-correct-feedback');
+
+                if(isCorrect) {
+                    list.classList.add('bg-green-50', 'border-green-500');
+                } else {
+                    list.classList.add('bg-red-50', 'border-red-500');
+                    orderFeedback.innerHTML = `<b>❌ Yanlış Sıralama! Doğrusu:</b><br><div class="mt-2 font-bold">${q.items.join(' <span class="text-indigo-600">➔</span> ')}</div>`;
+                    orderFeedback.classList.remove('hidden');
+                }
+            }
+
+            const feedback = document.getElementById('feedback-area');
+            feedback.classList.remove('hidden');
+            if(isCorrect) {
+                score++;
+                feedback.innerText = "🔔 TEBRİKLER! (Doğru Cevap Sesi)";
+                feedback.className = "p-4 rounded-lg text-center font-bold bg-green-100 text-green-800 mt-4";
+            } else {
+                feedback.innerText = "❌ DİKKAT! (Yanlış Cevap Sesi)";
+                feedback.className = "p-4 rounded-lg text-center font-bold bg-red-100 text-red-800 mt-4";
+                if(q.explanation) {
+                    const expl = document.getElementById('explanation-area');
+                    expl.innerText = `İpucu: ${q.explanation}`;
+                    expl.classList.remove('hidden');
+                }
+            }
+
+            document.getElementById('check-btn').classList.add('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) loadQuestion();
+            else showResults();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const total = questions.length;
+            const percent = Math.round((score / total) * 100);
+
+            document.getElementById('total-q').innerText = total;
+            document.getElementById('correct-q').innerText = score;
+            document.getElementById('wrong-q').innerText = total - score;
+            document.getElementById('percent-q').innerText = `%${percent}`;
+
+            let b = percent >= 90 ? "🥇💎" : (percent >= 70 ? "🥈⭐" : (percent >= 50 ? "🥉✨" : "📜💪"));
+            document.getElementById('badge-container').innerText = b;
+        }
+
+        function resetQuiz() {
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
